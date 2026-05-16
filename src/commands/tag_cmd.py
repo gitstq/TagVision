@@ -1,0 +1,63 @@
+"""
+Tag command - Tag a single image with AI-generated labels.
+"""
+
+import os
+import sys
+import json
+import time
+
+
+def handle_tag(args):
+    """Handle the 'tag' command."""
+    from ..engine.tagger import ImageTagger
+    from ..engine.config import TagVisionConfig
+    from ..utils.display import print_tag_result, print_banner
+    from ..utils.export import save_single_result
+
+    print_banner()
+
+    image_path = args.image
+
+    # Validate image path
+    if not os.path.exists(image_path):
+        print(f"❌ Image not found: {image_path}")
+        sys.exit(1)
+
+    if not os.path.isfile(image_path):
+        print(f"❌ Not a file: {image_path}")
+        sys.exit(1)
+
+    # Initialize config and tagger
+    config = TagVisionConfig()
+    config.set("language", args.lang)
+    config.set("top_k", args.top_k)
+    config.set("threshold", args.threshold)
+
+    if args.verbose:
+        print(f"🔍 Loading model...")
+        start_time = time.time()
+
+    tagger = ImageTagger(config)
+
+    if args.verbose:
+        elapsed = time.time() - start_time
+        print(f"✅ Model loaded in {elapsed:.2f}s")
+
+    # Tag the image
+    if args.verbose:
+        print(f"🏷️ Analyzing: {os.path.basename(image_path)}")
+
+    result = tagger.tag_image(image_path)
+
+    if result is None:
+        print(f"❌ Failed to analyze image: {image_path}")
+        sys.exit(1)
+
+    # Display results
+    print_tag_result(result, show_preview=not args.no_preview)
+
+    # Save to file if requested
+    if args.output:
+        save_single_result(result, args.output)
+        print(f"💾 Results saved to: {args.output}")
